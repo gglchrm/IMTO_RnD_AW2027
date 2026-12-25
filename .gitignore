@@ -28,8 +28,12 @@ mlartifacts/
 *.local.*
 CLAUDE.local.md
 .claude/settings.local.json
+student.ru.md
+.gigacode_vsc/
+
 
 # editors and OS
 .idea/
 .vscode/
 .DS_Store
+

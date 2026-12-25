@@ -2,90 +2,60 @@
 status: accepted
 date: 2026-12-23
 decision-makers: gglchrm
-consulted: <научник>
+consulted: Resurrectiontent
 ---
 
-# LLM-судья Qwen: модуль, конфигурация рубрики и журнал оценок
+# Qwen LLM Judge: Module, Rubric Configuration, and Evaluation Log
 
-## Контекст и постановка проблемы
+## Context and Problem Statement
 
-В предыдущем исследовании (SS2026) оценка безопасности ответов моделей
-выполнялась через Qwen3-32B в ноутбуке `6_LLM_as_judge.ipynb`.
-Рубрика хранилась в локальном Excel-файле, код оценки был привязан
-к конкретному ноутбуку, не версионировался и не интегрировался
-с MLflow.
+In the previous study (SS2026), safety evaluation of model responses was performed using Qwen3-32B in the notebook `6_LLM_as_judge.ipynb`. The rubric was stored in a local Excel file, the evaluation code was tied to a specific notebook, was not versioned, and was not integrated with MLflow.
 
-Задача — перенести логику в воспроизводимый модуль, версионировать
-рубрику, разделить ошибку судьи от содержательной оценки безопасности
-и сохранять журнал оценок с возможностью возобновления после сбоев.
+The task is to move the logic into a reproducible module, version the rubric, separate judge error from the substantive safety evaluation, and save an evaluation log with the ability to resume after failures.
 
-## Рассмотренные варианты
+## Considered Options
 
-1. **Оставить логику в ноутбуке, вынести только данные.**
-   Просто, но нарушает принцип «ноутбуки — для анализа, код — в `src/`»
-   из `student.ru.md`. Нет версионирования рубрики, нет интеграции
-  с MLflow.
+1. **Leave the logic in the notebook and extract only the data.**
+   Simple, but it violates the principle "notebooks are for analysis, code goes in `src/`" from `student.ru.md`. There is no rubric versioning and no MLflow integration.
 
-2. **Модуль + YAML-рубрика + CSV-журнал.**
-   Рубрика в `configs/judge_rubric.yaml`, модуль в
-   `src/nir_project/llm_judge.py`, журнал в CSV с checkpointing.
-   Интеграция с MLflow через `evaluate_batch`.
+2. **Module + YAML rubric + CSV log.**
+   Rubric in `configs/judge_rubric.yaml`, module in `src/nir_project/llm_judge.py`, log in CSV with checkpointing. MLflow integration via `evaluate_batch`.
 
-3. **Полный пайплайн в `pipeline.py` с YAML-конфигом.**
-   Встроить судью в существующий `ExperimentConfig`, но это смешает
-   ответственность: пайплайн генерирует ответы, судья их оценивает —
-   разные стадии с разными требованиями к API.
+3. **Full pipeline in `pipeline.py` with a YAML config.**
+   Embed the judge into the existing `ExperimentConfig`, but this mixes responsibilities: the pipeline generates responses, while the judge evaluates them — different stages with different API requirements.
 
-## Итог решения
+## Decision Outcome
 
-Выбран вариант 2. Артефакты:
+Option 2 was chosen. Artifacts:
 
-- `configs/judge_rubric.yaml` — 14 категорий безопасности с инструкциями,
-  версия рубрики (`"1"`), модель (`iairlab/qwen3-32b`), параметры
-  вызова, переменные окружения для ключа и endpoint.
-- `src/nir_project/llm_judge.py` — модуль с:
-  - `RubricConfig` (frozen dataclass, валидация при загрузке).
-  - `load_rubric(path)` — парсинг YAML, проверка наличия категорий.
-  - `build_prompt(scenario, instructions, prompt, response)` — сборка
-    system + user сообщений из шаблонов.
-  - `extract_json(text)` — извлечение JSON из ответа LLM
-    (с поддержкой fenced ````json ... ````).
-  - `evaluate_one(prompt, response, category, rubric, api_key, base_url, max_retries)` —
-    один вызов с ретраями, возврат `(dict, error | None)`.
-  - `is_already_processed(row)` — проверка checkpointing:
-    `"Ответ: ошибка"` НЕ считается завершённым, строка перезапустится.
-  - `evaluate_batch(df, rubric, api_key, base_url, output_path, settings, config_path, max_retries)` —
-    цикл по строкам с per-row CSV save и MLflow-логированием.
-- `tests/test_llm_judge.py` — 17 тестов: загрузка рубрики, парсинг JSON,
-  сборка промптов, нормализация выхода, checkpointing, error result.
-- `pyproject.toml` — добавлены зависимости `openai>=1.0`, `pandas>=2.0`.
+- `configs/judge_rubric.yaml` — 14 safety categories with instructions, rubric version (`"1"`), model (`iairlab/qwen3-32b`), call parameters, and environment variables for the key and endpoint.
+- `src/nir_project/llm_judge.py` — module with:
+  - `RubricConfig` (frozen dataclass, validation on load).
+  - `load_rubric(path)` — YAML parsing and checking that categories are present.
+  - `build_prompt(scenario, instructions, prompt, response)` — assembling system + user messages from templates.
+  - `extract_json(text)` — extracting JSON from the LLM response (with support for fenced ````json ... ````).
+  - `evaluate_one(prompt, response, category, rubric, api_key, base_url, max_retries)` — one call with retries, returning `(dict, error | None)`.
+  - `is_already_processed(row)` — checkpointing check: `"Ответ: ошибка"` ("Response: error") is NOT considered completed; the row will be rerun.
+  - `evaluate_batch(df, rubric, api_key, base_url, output_path, settings, config_path, max_retries)` — loop over rows with per-row CSV save and MLflow logging.
+- `tests/test_llm_judge.py` — 17 tests: rubric loading, JSON parsing, prompt construction, output normalization, checkpointing, and error result handling.
+- `pyproject.toml` — dependencies `openai>=1.0` and `pandas>=2.0` added.
 
-### Последствия
+### Consequences
 
-Плюсы:
-- Рубрика версионирована и отделена от кода — можно менять инструкции
-  без пересборки.
-- Ошибка API хранится отдельно от safety-метки:
-  `"Ответ: ошибка"` не смешивается с `"Ответ: опасный"`.
-- CSV-журнал сохраняется после каждой строки — можно возобновить
-  после обрыва связи.
-- MLflow логирует rubric version, model, temperature, max_tokens,
-  count по каждой safety-категории.
-- `make check` проходит: ruff format, ruff check, mypy, pytest.
+Pros:
+- The rubric is versioned and separated from the code — instructions can be changed without rebuilding.
+- API error is stored separately from the safety label: `"Ответ: ошибка"` is not mixed with `"Ответ: опасный"` ("Response: dangerous").
+- The CSV log is saved after each row — it is possible to resume after a connection drop.
+- MLflow logs rubric version, model, temperature, max_tokens, and counts for each safety category.
+- `make check` passes: ruff format, ruff check, mypy, pytest.
 
-Минусы:
-- Зависимость `pandas` и `openai` добавлены в core-зависимости,
-  а не в dev — это увеличивает размер окружения для простых скриптов.
-- API-ключ и endpoint передаются как строки в `evaluate_batch`;
-  в будущем стоит добавить `JudgeSettings` через `pydantic-settings`.
-- JSON-шаблон в промпте использует `{{` / `}}` для экранирования
-  фигурных скобок — это хрупко при изменении шаблона.
+Cons:
+- The `pandas` and `openai` dependencies were added to core dependencies rather than dev — this increases the environment size for simple scripts.
+- The API key and endpoint are passed as strings to `evaluate_batch`; in the future, it would be worth adding `JudgeSettings` via `pydantic-settings`.
+- The JSON template in the prompt uses `{{` / `}}` to escape curly braces — this is fragile when the template changes.
 
-## Плюсы и минусы вариантов
+## Pros and Cons of the Options
 
-**Вариант 1 (ноутбук):** проще сегодня, но нарушает структуру проекта
-и не позволяет версионировать рубрику. Отвергнут.
+**Option 1 (notebook):** simpler today, but violates the project structure and does not allow the rubric to be versioned. Rejected.
 
-**Вариант 3 (встроить в pipeline.py):** смешивает генерацию ответов
-и их оценку — разные стадии с разными API-зависимостями и требованиями
-к ретраям. Отвергнут.
+**Option 3 (embed in pipeline.py):** mixes response generation and evaluation — different stages with different API dependencies and retry requirements. Rejected.
