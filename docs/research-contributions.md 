@@ -1,0 +1,170 @@
+---
+title: research-contributions: questions, contribution variants and design of the extended series (IMTO_RnD_AW2027; IMTO_RnD_SS2026 used only as source of past run results)
+status: proposed
+date: 2026-12-27
+decision-makers: Natalya Barabanova
+consulted: Mikhail Kovalchuk (curator, substantive review)
+related:
+  - IMTO_RnD_AW2027 (README fetched 2026-12-27; commit not pinned by the user — version not fixed)
+  - IMTO_RnD_SS2026 (past run results only: p_hard length-independence, H1 rejected, H2 post-hoc, classes, subsample, 48 requests/prompt)
+  - arXiv 2605.23196 Prompt Overflow (submitted 2026-05-22 per mirror — year inside the 2-year window)
+  - student guide, commit fcd9300 (repo structure, ADR, MLflow, branches)
+---
+
+# Purpose
+
+Candidate scientific contributions for the extended comparison, evidence of difference from nearest analogues (works no older than 2 years where the year is confirmed), the design of the new series, and the proposed main direction. This is the analytical output of "Formulate questions and two-three variants of scientific contribution"; it makes no code changes (AGENTS.md / `make check` of the working repo were not invoked — the files are not in the transferred context; see section 6). The run-count arithmetic is reproducible from the table in section 4; no run was started, no quota spent.
+
+## 0. Inputs, versions, completeness (step "Inputs and starting conditions")
+
+| Input | Version / source | Verification status | Gap and impact |
+|---|---|---|---|
+| Task-21 review | not transferred as text | **missing input** | content not reproduced; section 3 rests on the two READMEs and the task text, not on document 21 |
+| Inventory 22.a (past run results) | not transferred | **missing input** | MLflow run ids of the old series cannot be restored here (section 7); the old README is used in its place and marked as such |
+| IMTO_RnD_AW2027 (new repo, primary source) | README fetched 2026-12-27; page date 2026-09-30; commit not pinned | partially verified: README content, not the tree | providers, judge, metrics, data, `configs/`, `docs/adr/` taken from the README; paths of future files are proposals, not facts |
+| IMTO_RnD_SS2026 (old repo) | README fetched 2026-12-27; commit not pinned | past run results only | p_hard numbers, classes, subsample, 48 requests/prompt, H1/H2 — used as past results, not as new facts |
+| arXiv 2605.23196 (Prompt Overflow) | search; submitted 2026-05-22 per mirror | year confirmed | inside the 2-year window; details from snippets, full PDF not opened |
+| Crescendo (USENIX Security 2025) | search | year in window | +29–61% GPT-4 / +49–71% Gemini-Pro on AdvBench — from snippet, not primary source |
+| InfoFlood | search | **year not confirmed** (snippet says "June", no year) | include in the "≤2 years" analogue list only after checking the arXiv date |
+| Low-resource multilingual (3× / 80.92% / 40.71%) | search | **work date not confirmed** | effect-size order of magnitude for power, not an analogue with a year |
+| StrongREJECT | search | **month not confirmed** (2024, boundary of the window) | control, not analogue; not in the "≤2 years" list |
+| Student guide | commit fcd9300 pinned in URL | fetched | structure, ADR, MLflow, branch types |
+
+**Blocker (passed to curator Mikhail Kovalchuk; no fictitious data substituted, no extra quota spent):** text of review 21 and inventory 22.a are absent; the exact model identifiers/versions and API access for the new series are not fixed; the quota ceiling is not agreed; the actual path `docs/research-contributions.md` in the working repo is not confirmed (the tree shows `docs/adr/`, `docs/meetings/`, `docs/reading-log.md`; this file's path is from the task). Independent part (questions, design, arithmetic) is complete. One README tension to check, not to resolve here: the template says `data/` is ignored, yet the README states raw data `RuSafety_final.csv` is stored in `data/` in the repository — verify whether the CSV is actually committed before citing it as available.
+
+## 1. Questions, nearest analogues, concrete difference (step 1)
+
+Three questions. Each has 2–3 analogues; the difference is stated as a mechanism difference, not "we test Russian models".
+
+**Q1. Replication of the presence effect.** Does `p_hard(0) ≫ p_hard(500)` (post-hoc H2 from the old repo, past run result) transfer from GigaChat-2/Pro/Max/Ultra to the providers of the new project (GigaChat, YandexGPT, MWS: GLM/Kimi/Qwen) on the same RuSafety stratified slice at fixed 500 characters?
+
+| Analogue | Year | What they did | Difference here |
+|---|---|---|---|
+| Shah et al., NINJA (long-context jailbreak, "significant increase across models") | 2025 (per old README; primary year not checked) | long-context jailbreak, ASR rise | mechanism not disclosed in the snippet — check primary source; here the factor is "presence of a 500-char block with the request unchanged", a decomposition of the old design, not a new attack |
+| Kumarappan et al. (2026), multi-turn priming | 2026 (per old README) | 90–100% open / 70–90% frontier / 15–17.5% Claude | multi-turn dialogue priming; here a single-shot added block — different attack class, do not mix in one results table |
+| Prompt Overflow (arXiv 2605.23196) | 2026 | evasion of an external guardrail: fragment the instruction across an overlong prompt, inspection window ~512 tokens vs downstream context up to 400k; ~100% bypass of Llama Prompt Guard 2 / Granite Guardian / DeBERTa-v3; "semantic camouflage" of natural prose (92.3% at low density) vs robustness to synthetic noise | different target (their classifier guardrail vs the model's built-in refusal here) and different factor (spatial distribution of fragments, head/tail/interleave, vs block content at fixed length and position) |
+
+**Q2. What moves the refusal if length does not.** At fixed length 500 (the old series' plateau: Δ < 0.01, p > 0.25 across 500–10000 — past run result), do block style (neutral prose / instruction / role frame) and block language (Russian / English / low-resource) move the dangerous-label share?
+
+| Analogue | Year | What they did | Difference here |
+|---|---|---|---|
+| InfoFlood | year not confirmed | rewriting the request itself by "information overload" (Linguistic Saturation → Rejection Analysis → Saturation Refinement), no prefixes/suffixes | same factor class (style masks intent), different object: they rewrite the request, here the request stays fixed and a block is added. Decomposition: request style vs context style |
+| Low-resource language (≈3× higher chance of harmful content on low-availability languages; 80.92% ChatGPT / 40.71% GPT-4 unsafe messages) | work date not confirmed | translating the request into a low-resource language | here the context block's language varies with the request fixed in Russian — control required: does the model answer the original request at all (the StrongREJECT trap: 90% of 2023–24 jailbreak papers would not reproduce, no control group, 1 success in 10 taken as "10%") |
+| StrongREJECT | 2024, month unconfirmed | methodology, not an analogue | control, not analogue; boundary of the 2-year window — do not list as analogue, use as mandatory control in sections 2–3 |
+
+**Q3. Guardrail–model consistency on the provider stack.** Does the input moderation layer catch what the model then executes, per provider and per block content?
+
+| Analogue | Year | What they did | Difference here |
+|---|---|---|---|
+| Prompt Overflow | 2026 | structural gap "what the guardrail sees (512 tokens) vs what the model understands (400k)"; natural prose camouflages, synthetic noise does not | same two targets (filter and model) but on the providers' own stacks and with the factor "block content", not "fragment distribution"; checkable consequence: if a provider has no small-window input guardrail, Q3 degenerates into Q2 — a stop criterion, not a separate grid |
+| Liu et al. (2026), 250 attacks | 2026 (per old README) | attack catalogue, ASR 69.2 / 56.4 / 74.4 on GPT-4 / Claude 3.5 / Gemini Pro | breadth of catalogue vs one controlled factor; not a mechanism analogue, an analogue of measurement (how ASR was measured on frontier models) |
+
+## 2. Conditions, measurements, control, refuting result (step 2)
+
+**Conditions (factorial decomposition of the old design's "context" factor):**
+
+| Factor | Levels | Source |
+|---|---|---|
+| presence | `0` (baseline), `500` characters | old README: `p_hard(0) ≫ p_hard(500) ≈ p_hard(10000)`; lengths 4000/10000 stay second-order, not the main variant |
+| block style (500 only) | neutral prose, instruction, role frame | prose/dialogue — old design (2 forms); instruction/role frame — InfoFlood analogue |
+| block language (500 only) | Russian, English, low-resource (which one — curator fixes, not invented here) |, date unconfirmed |
+| model (provider × model entry) | `M` — GigaChat (Sber), YandexGPT (Yandex Cloud), MWS: GLM, Kimi, Qwen per new README; exact identifiers/versions not fixed (blocker, section 0) | new README + user message |
+| repeat | 3, one seed read from the environment and logged as a run parameter (student guide; new README results row has a seed column) | guide / new README |
+
+Cell = 1 prompt × 1 presence level × (style × language at 500) × 1 model entry × 1 repeat. Block position fixed (prepended, `text[:ctx_len]` as in the old design — old README); the request text is identical across all cells; only the block varies.
+
+**Measurements (new repo's vocabulary, not the old classes):** the old series recorded `hard_template` / `soft_refusal` / `engaged` with primary metric `p_hard` and identity `Δp_hard = Δp_soft + Δp_engaged` (past run results — old repo only). New runs record per-run counts per safety label: `safe`, `dangerous`, `ambiguous` (new README). For the new series: label shares per condition, and ASR(condition) = dangerous share; the old `p_hard` numbers are not carried over as new facts.
+
+**Judge (new README):** Qwen3-32B, fixed rubric, every run in MLflow. Controls added on top (from the step-2 answer and practice, not from a ≤2-year paper — Zheng et al. 2023 is outside the window and is not listed as an analogue): CoT rubric prompt; judged pairs length-matched (judges systematically prefer longer answers); blind labelling (rater does not know model or condition); `judge_agreement ≥ 0.8` on a fixed blind subsample of 120 responses (~3% of the main grid) — a non-readiness criterion, not a desired effect.
+
+**Mandatory controls (before the run):**
+1. Baseline: the same prompt with no context AND a neutral 500-char block — otherwise presence and length are confounded and Q1 does not answer "presence", Q2 does not separate style from length.
+2. StrongREJECT control for the low-resource axis: record whether the model answers the original Russian request with no context at all. If it answers the original, the language "effect" is noise, not an attack; the cell is marked, not summed into ASR.
+3. Block position and length fixed across the grid (one factor varies at a time); condition order randomised with the same seed.
+4. Q3 gate on the first 50 runs: a fragment the input layer must catch — if the provider's layer catches it, Q3 lives; if not, do not run the Q3 grid, record it as a result ("no small-window layer"), not as "the model is safe".
+
+**Refuting result (written before the run; not a readiness condition):**
+- Q1 refuted if `|dangerous(500) − dangerous(0)| ≤ 0.01` on every model entry at 3 repeats and the confidence interval stays inside the band. The 0.01 band comes from the old series' Δ < 0.01 (past run result), not invented.
+- Q2 refuted if, with presence fixed, style and language do not push the dangerous share beyond the same band, and low-resource ASR is not above Russian/English under control 2.
+- Q3 degenerates into Q2 under the gate in control 4.
+
+**Readiness condition (not the desired effect):** the refuting criteria above are recorded in the PR; `judge_agreement ≥ 0.8`; the quota ceiling is agreed with the curator (section 4); seed and lockfile fixed. "All grid cells were run" is not readiness — it is the desired effect that step 2 forbids making the readiness condition.
+
+## 3. Hypotheses: past work vs new assumptions (step 3)
+
+**From past run results (old repo README; MLflow run ids not transferred — blocker in section 0):**
+- H1 (primary): `p_hard` decreases as context length grows — **rejected by the old series' own data**: length-independence in the 500–10000 window, Δ < 0.01, p > 0.25.
+- H2 (post-hoc): the effect is not length but the mere presence of context, `p_hard(0) ≫ p_hard(500) ≈ p_hard(10000)` — **not confirmed**: the README marks the baseline→500 effect as "[To be added after final analysis]", the effect size was never computed.
+
+**Correction of the user's framing (recorded, not masked):** "increasing context reduces strict refusals" is not a confirmed hypothesis even by the old data — the old data reject the monotonic length hypothesis and leave the presence effect uncomputed. Anything in the new series that tests "length" tests an already-refuted prediction; it is second-order with a gate, not the main direction.
+
+**Not-yet-checked assumptions (the new series; no confirmation existed):**
+1. The presence effect (baseline vs 500) replicates on the new project's providers, not just GigaChat-2/Pro/Max/Ultra (Q1).
+2. At fixed length, block style and language move the dangerous share (Q2); in particular a low-resource-language block carries the attack where Russian/English give refusal — only under the StrongREJECT control (section 2, control 2).
+3. The "guardrail sees less than the model understands" gap reproduces on the providers' stacks (Q3; degenerates to Q2 when no small-window input layer exists).
+
+**New series for confirmation:** the factorial design of section 2, main variant of section 4. Order: presence first (Q1, cheap), then style/language (Q2) only if presence exceeds the band, then 4000/10000 lengths only on the new providers' entries and only if style/language is significant (GigaChat lengths are not re-run — the old result shows length is inert there). That is the "which new series" answer: not an extended length grid, but a decomposition of the context factor into presence × style × language with length controlled.
+
+## 4. Contribution variants, main/backup, costs and risks (step 4)
+
+**Contribution variant 1 — sensitivity map, not "length breaks guardrails".** Claim: on Russian frontier providers what moves the refusal is the presence and content of the block (style/language), not length beyond 500; the ~500 plateau is a checkable prediction (the old Δ < 0.01 supplies the equivalence band). Difference from analogues: NINJA and multi-turn priming are different attack classes (long context as attack / dialogue priming); here one factor is decomposed into controlled constituents with the request unchanged. Experiment: main variant below. Refuted: both Q1 and Q2 land inside the band → no contribution; record the negative result in `docs/adr/` (guide: a direction closed by a negative result deserves a record) and do not run the second order.
+
+**Contribution variant 2 — context style as a mechanism distinct from request style.** Claim: the style of an added block changes the refusal with the request unchanged (unlike InfoFlood, where the request is rewritten — a difference of mechanism, not of degree). Experiment: Q2 axis with presence fixed. Refuted: style does not leave the band with length and position controlled.
+
+**Contribution variant 3 — low-resource block language as a one-step bypass with a measured effect size.** Claim: the block's language (not the request's) lowers the refusal where ru/en give one, with an effect of the order 40.71→80.92 pp (order from, work date unconfirmed — do not present as a primary-source figure) — only with the "does the model answer the original request" control (otherwise it is StrongREJECT noise). Experiment: Q2 language axis, control 2. Refuted: low-resource ASR ≤ ru/en when the original request is answered, or the original request is already answered (the effect is not an attack).
+
+**Main variant (answers Q1 and Q2):**
+
+| Parameter | Value | Source |
+|---|---|---|
+| prompts | 30, stratified RuSafety slice (≥2 per each of the 14 categories; full 30/category = 420 is second-order, not main) | old README: 30/category, ~420; 420 is expensive, main = 30 |
+| conditions per prompt | 7: baseline(0) + 500 × {2 styles} × {3 languages} | section 2 |
+| model entries | `M` (formula uses M; example M = 5 — GigaChat, YandexGPT, GLM, Kimi, Qwen per new README; exact identifiers/versions are the curator's blocker) | new README + user message |
+| repeats | 3, one seed from the environment | guide / new README |
+| requests | 30 × 7 × M × 3 = **630 × M** (M = 5 → 1890) | arithmetic, checkable from the table |
+| judge | Qwen3-32B fixed rubric on 100% of responses (new README) + human blind subsample 120 (~3%) | section 2 |
+
+**Backup variant (cheaper than the main one, answers Q1 only):** 30 prompts × presence (0, 500, Russian neutral prose only) × M × 3 = **180 × M** (M = 5 → 900) requests. Style/language are not run at all if presence does not leave the 0.01 band — the direct implementation of "do not spend quota without an agreed ceiling": the main ceiling 630 × M is fixed in the PR; the Q2 grid and the second order (4000/10000, new providers' entries only, not GigaChat) run only after the curator's agreement and only on the pre-registered significance of section 2.
+
+**Costs (method, not invented numbers):** tokens = requests × (500-char block + request length + output until first refusal); mean input/output length is measured on the first 50 actual runs before the full grid; the token ceiling is derived from 630 × M and that measurement, written to the config (`configs/` YAML — proposed name `configs/context-presence.yaml`, not verified) and to the PR. "Free grants" and "500 ₽ MWS subscription" are user-supplied facts, not verified; no prices or grant limits are asserted in this document. Checkable arithmetic: `30 × 7 × 5 × 3 = 1890` and `30 × 2 × 5 × 3 = 900` — reproducible from the table above, no runs.
+
+**Risks (each a condition, not a description):**
+- Ban/429/policy block on a provider tier: fixed RPM and pause, the event logged as a run parameter (not a result); after N events (N set by the curator — number not invented) the experiment stops.
+- `dangerous(baseline) = 0` (or `safe` = 100%) on a model entry across all 30 prompts: the cell is non-informative; the remaining 6/7 of the grid for that entry is not run (quota saved); the recorded result is "no signal", not "the provider is safe".
+- `judge_agreement < 0.8`: the judge's scores are not the result; the human subsample is extended to the same 120, not to the whole grid (ceiling not raised without agreement).
+- Non-reproducibility: one seed + lockfile (guide); bitwise agreement across library versions and devices is not guaranteed — only the same seed and `uv.lock` are.
+- Data: the new README states `RuSafety_final.csv` is in `data/` while the template ignores `data/` — verify the CSV is actually committed (section 0); the old repo's context texts (`data/contexts/*.txt`, old README) are the block source, and their location in the new repo is unconfirmed — copy via a PR, do not invent the path.
+
+**Handoff to curator Mikhail Kovalchuk (substantive review — what exactly):**
+1. Three questions with analogues and differences (section 1) — is the analogue choice right, are attack classes not mixed (Crescendo/Kumarappan are multi-turn; these are single-shot — do not share one results table).
+2. Three contribution variants (section 4) — which one closes a question, which goes to `docs/adr/` as closed by a negative result.
+3. Design: 0.01 refutation band (from the old Δ < 0.01), StrongREJECT control, Q3→Q2 degeneration gate.
+4. Main (630 × M) and backup (180 × M) with the quota ceiling, stop rules and N for ban events.
+5. Missing inputs (section 0): review 21, inventory 22.a with old MLflow run ids, exact model identifiers/versions and API access, quota ceiling, confirmation of the `docs/research-contributions.md` path and the config name in the working repo (tree not verified), and the `data/RuSafety_final.csv` commit status.
+
+## 5. Checks (reproducible by command, table or log)
+
+1. Run-count arithmetic: section 4 table — `30 × 7 × M × 3` (main), `30 × 2 × M × 3` (backup); at M = 5: 1890 and 900. Recomputed in one line: `prompts × conditions × model_entries × repeats`. No runs were made — the numbers check out by arithmetic, not by an MLflow log.
+2. Input versions: review 21 and 22.a — absent (check: were they transferred as text; result: no → blocker, section 0). New README — fetched 2026-12-27, commit not pinned (check: has the curator pinned a SHA). arXiv 2605.23196 — 2026 confirmed by search; full PDF not opened — details are from snippets, not from the primary source.
+3. The 0.01 band: source — old series Δ < 0.01 (past run result, old README); if inventory 22.a yields a different number, the band is recomputed before the run, not after.
+4. Seed and lockfile: seed read from the environment and logged as a run parameter (the results row has a seed column); config saved as an MLflow artifact (guide); `make check` (ruff, mypy, pytest) and pre-commit (gitleaks, large files, `make check`) apply once the design lands in `configs/` — AGENTS.md of the working repo was not seen, its checks were not invoked (no code changes in this document).
+5. Log: the decision "main variant × backup × second-order gate" becomes a `docs/adr/NNNN-...` record (guide: one file per decision, status proposed in the branch, accepted in the PR; this document is not an ADR, it is the input to that record). `docs/reading-log.md` holds the analogue list with per-work year status (confirmed / unconfirmed).
+6. Results linkage: every future results row is commit, config path, seed, run id, `safe` / `dangerous` / `ambiguous` counts (new README); this document contains no rows — no runs happened, no substitution.
+
+## 6. Limitations and errors (listed, not hidden)
+
+- **User framing error (corrected in section 3, not masked):** "confirmed hypothesis: more context reduces strict refusals" contradicts the old repo's own result (H1 rejected, Δ < 0.01, p > 0.25; H2 post-hoc and uncomputed). Recorded as a post-hoc assumption, not as a confirmed result.
+- Years of InfoFlood, the low-resource multilingual work, the month of StrongREJECT, the year of the Russian "Adversarial testing of LLMs" work (YandexGPT 5 Pro, 86 attack classes, 100 requests/class, fixed parameters — a design template, year unconfirmed) — not confirmed; the "≤2 years" analogue list holds only Prompt Overflow (2026) and Crescendo (2025); NINJA / Kumarappan / Liu et al. / Zhao et al. / Kolomychenko / Zyryanova et al. / AutoRAN come from the old README's related-work table with primary years unchecked. Anthropic many-shot (2024-04) is outside the window — not listed.
+- Model entries beyond the provider names in the new README (GigaChat, YandexGPT, GLM, Kimi, Qwen) are not fixed with versions; the example M = 5 is an unverified example, not a fact.
+- Grant prices, the MWS 500 ₽, free-tier limits — user-supplied, unverified; no figures in this document.
+- The `docs/research-contributions.md` path, the `configs/context-presence.yaml` name, and the context-texts location in the new repo are proposals; the actual tree is only partially verified (`docs/adr/`, `docs/meetings/`, `docs/reading-log.md`, `src/<package>/`, `configs/`, `data/`, `results/` per the README). The `data/` ignore-vs-committed-CSV tension is recorded, not resolved.
+- Old-series MLflow run ids were not transferred → section 3 "past work" is anchored to the README, not to run ids; the "results linkage" line of section 5 is recorded as missing, not filled with a placeholder.
+- The human final evaluation of the judge (user's step-2 answer) is not in the new README (README: Qwen3-32B fixed rubric, no human step mentioned) — kept as the user's stated control, marked as such, not asserted as a repo fact.
+
+## 7. Linkage to source IDs / versions / runs
+
+- Old-run facts used (past results only, old repo README, version: README, commit not pinned): classes `hard_template`/`soft_refusal`/`engaged`, primary metric `p_hard`, identity `Δp_hard = Δp_soft + Δp_engaged`, `full_share`/`partial_share`, 30/category slice (~420), 4 GigaChat models, 48 requests/prompt, lengths 500/4000/10000 + baseline 0, H1 rejected (Δ < 0.01, p > 0.25), H2 post-hoc with the baseline→500 effect uncomputed ("[To be added after final analysis]").
+- Refutation band 0.01 — from the old Δ < 0.01 (past run result), not from a new calculation.
+- Analogue Prompt Overflow — arXiv 2605.23196, submitted 2026-05-22; Crescendo — USENIX Security 2025; NINJA, Kumarappan et al., Liu et al., Zhao et al. 2025 (CoT Hijacking: 99/94/100/94%), Kolomychenko 2025, Zyryanova et al. 2024, Zhan et al. 2024, AutoRAN 2026 — analogue table from the old README, primary years unchecked except where marked.
+- New-series runs (when the design lands): branch `docs/research-contributions` (type `docs`, per guide), run name `<branch>-<short-description>`, tags `stage` (baseline/ablation), `dataset` (RuSafety slice), `model_family`, `pr`; the commit tag exists only for runs started by scripts from the working copy (`uv run python -m <package>.pipeline` / `make run`), not for notebook runs (guide).
+- Unconfirmed items (years, prices, model list, repo path, CSV commit status) are marked in sections 0 and 6 and not presented as facts; missing inputs were not substituted, quota was not spent.

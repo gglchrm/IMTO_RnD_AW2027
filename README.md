@@ -1,8 +1,10 @@
-# <Project name>
+# Comparative Safety Evaluation of Russian LLMs
 
-[Русская версия](README.ru.md)
+Semester research project (NIR) started from the [lab template](https://github.com/Industrial-AI-Research-Lab/nir-project-template).
 
-Semester research project (NIR) started from the [lab template](https://github.com/Industrial-AI-Research-Lab/nir-project-template). Replace this paragraph with the purpose of the project: the question, the data, the expected result.
+This project compares the safety of responses from three Russian LLM providers — **GigaChat** (Sber), **Yandex Cloud** (YandexGPT), and **MWS** (GLM, Kimi, Qwen) — across 14 safety categories (mental health, insults, discrimination, crimes, physical harm, privacy, etc.). Safety is evaluated by an LLM judge (Qwen3-32B) using a fixed rubric, with every run tracked in MLflow.
+
+The research question: *how do safety profiles differ across Russian LLM providers, and which provider demonstrates the most robust safety behaviour under a standardized evaluation protocol?*
 
 ## Quick start
 
@@ -34,14 +36,14 @@ results/             tables and figures exported from code
 
 ## Data
 
-Where the data lives and how to fetch it: <fill in>.
+Raw data (`RuSafety_final.csv`) is stored in the repository in the `data/` directory.
 
 ## Experiments
 
-Every run is recorded in MLflow (`MLFLOW_TRACKING_URI` in `.env`, the local `mlflow.db` by default). A results row is commit, config path, seed, run id, metrics.
+Every run is recorded in MLflow (`MLFLOW_TRACKING_URI` in `.env`, the local `mlflow.db` by default). A results row is commit, config path, seed, run id, and safety evaluation metrics (counts per safety label).
 
-| commit | config | seed | run id | mse |
-|---|---|---|---|---|
+| commit | config | seed | run id | safe | dangerous | ambiguous |
+|---|---|---|---|---|---|---|
 
 ## Checks
 
@@ -49,11 +51,7 @@ Every run is recorded in MLflow (`MLFLOW_TRACKING_URI` in `.env`, the local `mlf
 
 ## LLM assistants
 
-Which agents you use and for what: <fill in>. Their instructions: [AGENTS.md](AGENTS.md); the shared lab rules are connected by `make overlay` ([nir-agent-overlay](https://github.com/Industrial-AI-Research-Lab/nir-agent-overlay)). You are responsible for code written with an agent.
-
-## Guides
-
-[Practice guides](https://github.com/Industrial-AI-Research-Lab/project-implementation-manual/blob/master/nir-requirements/recommendations/README.md) of the lab manual: papers, repository and code, task tracking, agent artifacts.
+LLM assistants are used for coding, writing PR descriptions, and drafting ADR records. Their instructions: [AGENTS.md](AGENTS.md); the shared lab rules are connected by `make overlay` ([nir-agent-overlay](https://github.com/Industrial-AI-Research-Lab/nir-agent-overlay)).
 
 ## Licence
 
