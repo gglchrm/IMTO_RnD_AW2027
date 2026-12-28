@@ -4,10 +4,12 @@ version = "0.1.0"
 description = "Template for a semester research project (NIR)"
 readme = "README.md"
 license = "MIT"
-requires-python = ">=3.12"
+requires-python = ">=3.10"
 dependencies = [
     "mlflow>=3.16",
     "numpy>=2.0",
+    "openai>=1.0",
+    "pandas>=2.0",
     "pydantic-settings>=2.15",
     "python-dotenv>=1.0",
     "pyyaml>=6.0",
