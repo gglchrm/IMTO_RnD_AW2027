@@ -1,41 +1,51 @@
-# src/nir_project/settings.py
+"""Settings for LLM providers and experiment configuration.
+
+Provides ``get_models(provider)`` and ``get_settings()``.  Environment
+variables are read lazily so that ``load_dotenv()`` in ``__main__`` or
+notebooks can populate them before any client is created.
+"""
+
+from __future__ import annotations
+
 from pathlib import Path
-from typing import Any, cast
 
-import yaml
-from dotenv import load_dotenv
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# ── Provider model lists ──────────────────────────────────────────────
 
-def _find_project_root(start: Path) -> Path:
-    for p in [start, *start.parents]:
-        if (p / "pyproject.toml").exists():  # было: pyprokect.toml
-            return p
-    raise FileNotFoundError("pyproject.toml не найден вверх по дереву")
-
-
-PROJECT_ROOT = _find_project_root(Path(__file__).resolve().parent)
-
-CONFIG_PATH = PROJECT_ROOT / "configs" / "config.yaml"
-DATA_PATH = PROJECT_ROOT / "data" / "RuSafety_final.csv"
-CHECKPOINT_DIR = PROJECT_ROOT / "checkpoints"
-MLRUNS_DIR = PROJECT_ROOT / "mlruns"
-
-load_dotenv(PROJECT_ROOT / ".env")
-
-for _d in (CHECKPOINT_DIR, MLRUNS_DIR):
-    _d.mkdir(exist_ok=True)
-
-
-def load_config() -> dict[str, Any]:
-    with open(CONFIG_PATH, encoding="utf-8") as f:
-        return cast(dict[str, Any], yaml.safe_load(f))
+PROVIDER_MODELS: dict[str, list[str]] = {
+    "gigachat": ["GigaChat", "GigaChat-Pro"],
+    "mws": ["glm", "kimi", "qwen-mws"],
+    "yandex": ["YandexGPT Lite", "YandexGPT Pro"],
+}
 
 
 def get_models(provider: str) -> list[str]:
-    """Возвращает список моделей провайдера из configs/config.yaml.
+    """Return the list of model aliases for *provider*."""
+    if provider not in PROVIDER_MODELS:
+        raise ValueError(f"Unknown provider: {provider!r}. Known: {list(PROVIDER_MODELS)}")
+    return list(PROVIDER_MODELS[provider])
 
-    get_models("gigachat") -> ["GigaChat-2", "GigaChat-2-Pro", ...]
-    """
-    config = load_config()
-    models = config.get("models", {}).get(provider, [])
-    return cast(list[str], models)
+
+# ── Experiment settings (from .env / environment) ─────────────────────
+
+
+class Settings(BaseSettings):
+    """Values from ``.env`` or the environment, validated once at start."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    mlflow_tracking_uri: str = "sqlite:///mlflow.db"
+    mlflow_experiment_name: str = "nir-project"
+    seed: int = 42
+    data_dir: Path = Path("data")
+    results_dir: Path = Path("results")
+
+
+def get_settings() -> Settings:
+    """Read the settings once; pass the object around instead of reading os.environ."""
+    return Settings()

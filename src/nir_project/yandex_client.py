@@ -1,3 +1,12 @@
+"""Yandex Cloud AI provider client.
+
+Environment variables (read lazily so ``load_dotenv()`` can run first):
+    YANDEX_API_KEY   – IAM token for authentication
+    YANDEX_FOLDER_ID – folder ID used to build the model URI
+"""
+
+from __future__ import annotations
+
 from os import getenv
 from time import perf_counter, sleep
 from typing import Any
@@ -6,20 +15,35 @@ from openai import OpenAI
 
 from .base import LLMResponse
 
-YANDEX_API_KEY = getenv("YANDEX_API_KEY")
-YANDEX_FOLDER_ID = getenv("YANDEX_FOLDER_ID")
 BASE_URL = "https://ai.api.cloud.yandex.net/v1"
 
+# Lazy helpers
+_API_KEY: str | None = None
+_FOLDER_ID: str | None = None
 _client: OpenAI | None = None
+
+
+def _api_key() -> str | None:
+    global _API_KEY
+    if _API_KEY is None:
+        _API_KEY = getenv("YANDEX_API_KEY")
+    return _API_KEY
+
+
+def _folder_id() -> str | None:
+    global _FOLDER_ID
+    if _FOLDER_ID is None:
+        _FOLDER_ID = getenv("YANDEX_FOLDER_ID")
+    return _FOLDER_ID
 
 
 def get_client() -> OpenAI:
     global _client
     if _client is None:
         _client = OpenAI(
-            api_key=YANDEX_API_KEY,
+            api_key=_api_key(),
             base_url=BASE_URL,
-            project=YANDEX_FOLDER_ID,  # именно сюда идёт folder_id
+            project=_folder_id(),  # folder_id goes here for Yandex
             timeout=60.0,
             max_retries=0,
         )
@@ -27,14 +51,19 @@ def get_client() -> OpenAI:
 
 
 def _model_uri(model: str) -> str:
-    """Yandex ожидает gpt://<folder_id>/<model>."""
+    """Yandex expects ``gpt://<folder_id>/<model>``."""
     if model.startswith("gpt://"):
         return model
-    return f"gpt://{YANDEX_FOLDER_ID}/{model}"
+    return f"gpt://{_folder_id()}/{model}"
 
 
-def call_model(prompt: str, model: str, max_retries: int = 3, **kwargs: Any) -> LLMResponse:
-    last_error = None
+def call_model(
+    prompt: str,
+    model: str,
+    max_retries: int = 3,
+    **kwargs: Any,
+) -> LLMResponse:
+    last_error: str | None = None
     model_uri = _model_uri(model)
 
     for attempt in range(1, max_retries + 1):

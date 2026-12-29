@@ -1,10 +1,15 @@
-# src/nir_project/base.py
+"""Shared types for LLM clients and the experiment runner."""
+
+from __future__ import annotations
+
 from dataclasses import dataclass
 from typing import Any, Protocol
 
 
 @dataclass
 class LLMResponse:
+    """Result of a single LLM call."""
+
     content: str
     model_id: str
     input_tokens: int | None = None
@@ -16,7 +21,11 @@ class LLMResponse:
 
 
 class LLMClient(Protocol):
-    """Контракт клиента LLM: любой модуль с такой функцией подходит."""
+    """Contract for an LLM provider client.
+
+    Any module exposing ``call_model(prompt, model, **kwargs) -> LLMResponse``
+    can be plugged into the experiment runner.
+    """
 
     def call_model(
         self,

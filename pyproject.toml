@@ -8,10 +8,13 @@ requires-python = ">=3.10"
 dependencies = [
     "mlflow>=3.16",
     "numpy>=2.0",
+    "openai>=1.0",
     "pydantic-settings>=2.15",
     "python-dotenv>=1.0",
     "pyyaml>=6.0",
 ]
+
+optional-dependencies = {gigachat = ["gigachat>=0.2,<0.3"]}
 
 [dependency-groups]
 dev = [
@@ -33,9 +36,11 @@ packages = ["src/nir_project"]
 line-length = 100
 target-version = "py312"
 src = ["src", "tests"]
+include = ["src/**/*.py", "tests/**/*.py", "notebooks/**/*.ipynb"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "N", "W", "SIM"]
+ignore = ["E402"]  # notebooks: imports after load_dotenv()
 
 [tool.mypy]
 python_version = "3.12"
